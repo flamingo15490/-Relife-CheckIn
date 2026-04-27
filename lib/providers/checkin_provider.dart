@@ -9,9 +9,20 @@ class CheckinProvider extends ChangeNotifier {
   Set<String> _todayCheckedTaskIds = {};
   bool _isLoading = false;
 
+  int? _lastCheckinId;
+  int? _lastCheckinXp;
+  int? _lastCheckinPoints;
+  DateTime? _lastCheckinTime;
+
   List<CheckIn> get checkins => _checkins;
   Set<String> get todayCheckedTaskIds => _todayCheckedTaskIds;
   bool get isLoading => _isLoading;
+
+  bool get canUndo {
+    if (_lastCheckinId == null || _lastCheckinTime == null) return false;
+    return DateTime.now().difference(_lastCheckinTime!) <
+        const Duration(minutes: 5);
+  }
 
   String get _today => DateFormat('yyyy-MM-dd').format(DateTime.now());
 
@@ -35,6 +46,18 @@ class CheckinProvider extends ChangeNotifier {
 
   bool isTaskCheckedToday(int taskId) =>
       _todayCheckedTaskIds.contains(taskId.toString());
+
+  int dimensionXp(int dimensionId) {
+    return _checkins
+        .where((c) => c.dimensionId == dimensionId)
+        .fold(0, (sum, c) => sum + c.xpEarned);
+  }
+
+  int dimensionPoints(int dimensionId) {
+    return _checkins
+        .where((c) => c.dimensionId == dimensionId)
+        .fold(0, (sum, c) => sum + c.pointsEarned);
+  }
 
   Future<int> streakForDimension(int dimensionId) async {
     final db = await DatabaseHelper.instance.database;
@@ -72,6 +95,7 @@ class CheckinProvider extends ChangeNotifier {
 
     final checkin = CheckIn(
       taskId: taskId,
+      dimensionId: dimensionId,
       checkinDate: _today,
       xpEarned: effectiveXp,
       pointsEarned: effectivePoints,
@@ -85,12 +109,33 @@ class CheckinProvider extends ChangeNotifier {
         CheckIn(
           id: id,
           taskId: taskId,
+          dimensionId: dimensionId,
           checkinDate: _today,
           xpEarned: effectiveXp,
           pointsEarned: effectivePoints,
           streakBonusXp: bonusXp,
         ));
     _todayCheckedTaskIds.add(taskId.toString());
+    _lastCheckinId = id;
+    _lastCheckinXp = effectiveXp;
+    _lastCheckinPoints = effectivePoints;
+    _lastCheckinTime = DateTime.now();
     notifyListeners();
   }
+
+  Future<void> undoLastCheckin() async {
+    if (!canUndo) return;
+    final db = await DatabaseHelper.instance.database;
+    await db.delete('checkins', where: 'id = ?', whereArgs: [_lastCheckinId]);
+    _checkins.removeWhere((c) => c.id == _lastCheckinId);
+    _computeTodayChecked();
+    _lastCheckinId = null;
+    _lastCheckinXp = null;
+    _lastCheckinPoints = null;
+    _lastCheckinTime = null;
+    notifyListeners();
+  }
+
+  int? get lastXp => _lastCheckinXp;
+  int? get lastPoints => _lastCheckinPoints;
 }

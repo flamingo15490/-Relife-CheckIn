@@ -6,6 +6,7 @@ class ShopItemCard extends StatelessWidget {
   final int userLevel;
   final int userPoints;
   final VoidCallback onRedeem;
+  final VoidCallback? onLongPress;
 
   const ShopItemCard({
     super.key,
@@ -13,6 +14,7 @@ class ShopItemCard extends StatelessWidget {
     required this.userLevel,
     required this.userPoints,
     required this.onRedeem,
+    this.onLongPress,
   });
 
   bool get _canAfford => userPoints >= item.pointCost;
@@ -23,8 +25,10 @@ class ShopItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Card(
-      child: Padding(
+    return GestureDetector(
+      onLongPress: onLongPress,
+      child: Card(
+        child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -61,6 +65,7 @@ class ShopItemCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

@@ -68,6 +68,34 @@ class UserProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> subtractXpAndPoints(int xp, int points) async {
+    final newTotalXp = _stats.totalXp - xp;
+    final newLevel = XpEngine.levelFromXp(newTotalXp);
+    final newTotalPoints = _stats.totalPoints - points;
+    final newBalance = _stats.pointsBalance - points;
+    _stats = UserStats(
+      id: _stats.id,
+      totalXp: newTotalXp,
+      currentLevel: newLevel,
+      totalPoints: newTotalPoints,
+      pointsBalance: newBalance,
+    );
+    final db = await DatabaseHelper.instance.database;
+    if (_stats.id != null) {
+      await db.update(
+          'user_stats',
+          {
+            'total_xp': newTotalXp,
+            'current_level': newLevel,
+            'total_points': newTotalPoints,
+            'points_balance': newBalance,
+          },
+          where: 'id = ?',
+          whereArgs: [_stats.id]);
+    }
+    notifyListeners();
+  }
+
   Future<void> spendPoints(int amount) async {
     final newBalance = _stats.pointsBalance - amount;
     _stats = UserStats(

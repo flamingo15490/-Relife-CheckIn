@@ -1,12 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../models/shop_item.dart';
 import '../../providers/shop_provider.dart';
 import '../../providers/user_provider.dart';
+import '../../providers/achievement_provider.dart';
 import '../../widgets/shop_item_card.dart';
 
-class ShopScreen extends StatelessWidget {
-  const ShopScreen({super.key});
+const _celebrationQuotes = [
+  '每一次奖励自己，都是对努力的最好肯定。',
+  '人生不只眼前的苟且，还有你用积分换来的诗和远方。',
+  '你不是在消遣时间，你是在用行动兑换想要的生活。',
+  '小的奖励，是给自己继续前行的理由。',
+  '每一个打卡，都在将你推向更好的自己。',
+  '努力的意义，就是你值得这一切。',
+  '不要等到完美才奖励自己，进步本身就值得庆祝。',
+  '你今天的每一分努力，都会变成明天可以兑换的快乐。',
+];
 
+class ShopScreen extends StatefulWidget {
+  const ShopScreen({super.key});
+  @override
+  State<ShopScreen> createState() => _ShopScreenState();
+}
+
+class _ShopScreenState extends State<ShopScreen> {
   @override
   Widget build(BuildContext context) {
     final shop = context.watch<ShopProvider>();
@@ -14,6 +31,10 @@ class ShopScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('商城')),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _addShopItem,
+        child: const Icon(Icons.add),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -64,6 +85,7 @@ class ShopScreen extends StatelessWidget {
                       item.pointCost,
                       item.requiredLevel,
                       item.name),
+                  onLongPress: () => _editShopItem(item),
                 ),
               )),
           if (shop.redemptions.isNotEmpty) ...[
@@ -86,6 +108,142 @@ class ShopScreen extends StatelessWidget {
     );
   }
 
+  void _addShopItem() {
+    final nameCtl = TextEditingController();
+    final descCtl = TextEditingController();
+    final costCtl = TextEditingController();
+    final levelCtl = TextEditingController(text: '1');
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('添加商品'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+                controller: nameCtl,
+                decoration:
+                    const InputDecoration(labelText: '名称')),
+            TextField(
+                controller: descCtl,
+                decoration:
+                    const InputDecoration(labelText: '描述')),
+            TextField(
+                controller: costCtl,
+                decoration:
+                    const InputDecoration(labelText: '积分花费'),
+                keyboardType: TextInputType.number),
+            TextField(
+                controller: levelCtl,
+                decoration:
+                    const InputDecoration(labelText: '所需等级'),
+                keyboardType: TextInputType.number),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('取消')),
+          FilledButton(
+            onPressed: () {
+              if (nameCtl.text.isNotEmpty) {
+                context.read<ShopProvider>().addShopItem(ShopItem(
+                      name: nameCtl.text,
+                      description: descCtl.text.isNotEmpty
+                          ? descCtl.text
+                          : null,
+                      pointCost:
+                          int.tryParse(costCtl.text) ?? 100,
+                      requiredLevel:
+                          int.tryParse(levelCtl.text) ?? 1,
+                    ));
+              }
+              Navigator.pop(ctx);
+            },
+            child: const Text('添加'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _editShopItem(ShopItem item) {
+    final nameCtl = TextEditingController(text: item.name);
+    final descCtl =
+        TextEditingController(text: item.description ?? '');
+    final costCtl =
+        TextEditingController(text: '${item.pointCost}');
+    final levelCtl =
+        TextEditingController(text: '${item.requiredLevel}');
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('编辑商品'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+                controller: nameCtl,
+                decoration:
+                    const InputDecoration(labelText: '名称')),
+            TextField(
+                controller: descCtl,
+                decoration:
+                    const InputDecoration(labelText: '描述')),
+            TextField(
+                controller: costCtl,
+                decoration:
+                    const InputDecoration(labelText: '积分花费'),
+                keyboardType: TextInputType.number),
+            TextField(
+                controller: levelCtl,
+                decoration:
+                    const InputDecoration(labelText: '所需等级'),
+                keyboardType: TextInputType.number),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('取消')),
+          TextButton(
+            onPressed: () {
+              context
+                  .read<ShopProvider>()
+                  .deleteShopItem(item.id!);
+              Navigator.pop(ctx);
+            },
+            child:
+                const Text('删除', style: TextStyle(color: Colors.red)),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (nameCtl.text.isNotEmpty) {
+                context
+                    .read<ShopProvider>()
+                    .updateShopItem(item.copyWith(
+                          name: nameCtl.text,
+                          description: descCtl.text.isNotEmpty
+                              ? descCtl.text
+                              : null,
+                          pointCost: int.tryParse(costCtl.text) ??
+                              item.pointCost,
+                          requiredLevel:
+                              int.tryParse(levelCtl.text) ??
+                                  item.requiredLevel,
+                        ));
+              }
+              Navigator.pop(ctx);
+            },
+            child: const Text('保存'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _redeem(BuildContext context, int itemId, int cost,
       int reqLevel, String itemName) async {
     final shop = context.read<ShopProvider>();
@@ -100,9 +258,56 @@ class ShopScreen extends StatelessWidget {
       return;
     }
     await user.spendPoints(cost);
+    context.read<AchievementProvider>().checkAndAward(
+          totalCheckins: 0,
+          currentStreak: 0,
+          totalXp: 0,
+          currentLevel: 0,
+          allDimsCheckedToday: false,
+          hasRedemption: true,
+        );
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$itemName 兑换成功！')));
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.celebration,
+                  color: Colors.orange, size: 48),
+              const SizedBox(height: 12),
+              Text(
+                '恭喜你成功兑换$itemName！',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                _celebrationQuotes[
+                    DateTime.now().millisecondsSinceEpoch %
+                        _celebrationQuotes.length],
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Colors.grey,
+                      fontStyle: FontStyle.italic,
+                    ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('太好了！'),
+              ),
+            ],
+          ),
+        ),
+      );
     }
   }
 }

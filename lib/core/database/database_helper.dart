@@ -21,8 +21,9 @@ class DatabaseHelper {
       final path = join(dbPath, 'visualized_life.db');
       return await openDatabase(
         path,
-        version: 1,
+        version: 2,
         onCreate: _onCreate,
+        onUpgrade: _onUpgrade,
       );
     } catch (e) {
       debugPrint('Database init error: $e');
@@ -37,7 +38,62 @@ class DatabaseHelper {
     await db.execute(CreateTableSql.userStats);
     await db.execute(CreateTableSql.shopItems);
     await db.execute(CreateTableSql.redemptions);
+    await db.execute(CreateTableSql.settings);
+    await db.execute(CreateTableSql.achievements);
+    await db.execute(CreateTableSql.userAchievements);
     await _insertSeedData(db);
+    await _seedAchievements(db);
+  }
+
+  Future<String?> getSetting(String key) async {
+    final db = await database;
+    final maps = await db.query('settings', where: 'key = ?', whereArgs: [key]);
+    return maps.isNotEmpty ? maps.first['value'] as String? : null;
+  }
+
+  Future<void> setSetting(String key, String value) async {
+    final db = await database;
+    await db.insert(
+      'settings',
+      {'key': key, 'value': value},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute(CreateTableSql.achievements);
+      await db.execute(CreateTableSql.userAchievements);
+      await db.execute(
+          'ALTER TABLE checkins ADD COLUMN created_at TEXT');
+      await _seedAchievements(db);
+    }
+  }
+
+  Future<void> _seedAchievements(Database db) async {
+    final count =
+        Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM achievements')) ?? 0;
+    if (count > 0) return;
+
+    final achievements = [
+      {'key': 'first_checkin', 'name': '初次打卡', 'description': '完成第一次打卡',
+       'icon': 'emoji_events', 'condition_checkins': 1},
+      {'key': 'streak_3', 'name': '三天连续', 'description': '任意维度连续打卡3天',
+       'icon': 'local_fire_department', 'condition_streak': 3},
+      {'key': 'streak_7', 'name': '一周坚持', 'description': '任意维度连续打卡7天',
+       'icon': 'whatshot', 'condition_streak': 7},
+      {'key': 'xp_100', 'name': 'XP新星', 'description': '累计获得100 XP',
+       'icon': 'stars', 'condition_xp': 100},
+      {'key': 'level_5', 'name': '进阶之路', 'description': '达到等级5',
+       'icon': 'trending_up', 'condition_level': 5},
+      {'key': 'all_dims', 'name': '全面发展', 'description': '一天内所有维度都打卡',
+       'icon': 'auto_awesome', 'condition_all_dims': 1},
+      {'key': 'first_redeem', 'name': '犒劳自己', 'description': '完成第一次兑换',
+       'icon': 'redeem', 'condition_first_redemption': 1},
+    ];
+    for (final a in achievements) {
+      await db.insert('achievements', a);
+    }
   }
 
   Future<void> _insertSeedData(Database db) async {

@@ -26,6 +26,35 @@ class ShopProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> addShopItem(ShopItem item) async {
+    final db = await DatabaseHelper.instance.database;
+    final id = await db.insert('shop_items', item.toMap());
+    _items.add(item.copyWith(id: id));
+    notifyListeners();
+  }
+
+  Future<void> updateShopItem(ShopItem item) async {
+    final db = await DatabaseHelper.instance.database;
+    await db.update('shop_items', item.toMap(),
+        where: 'id = ?', whereArgs: [item.id]);
+    final index = _items.indexWhere((i) => i.id == item.id);
+    if (index >= 0) {
+      _items[index] = item;
+      notifyListeners();
+    }
+  }
+
+  Future<void> deleteShopItem(int id) async {
+    final db = await DatabaseHelper.instance.database;
+    await db.update('shop_items', {'is_active': 0},
+        where: 'id = ?', whereArgs: [id]);
+    final index = _items.indexWhere((i) => i.id == id);
+    if (index >= 0) {
+      _items[index] = _items[index].copyWith(isActive: false);
+      notifyListeners();
+    }
+  }
+
   Future<String?> redeem(int shopItemId, int pointCost, int requiredLevel,
       int userLevel, int userPoints) async {
     if (userLevel < requiredLevel) return '等级不足，需要 Lv$requiredLevel';

@@ -4,6 +4,8 @@ import '../../models/dimension.dart';
 import '../../models/task.dart';
 import '../../providers/dimension_provider.dart';
 import '../../providers/task_provider.dart';
+import '../../widgets/icon_picker.dart';
+import '../../widgets/color_picker.dart';
 
 class DimensionsScreen extends StatefulWidget {
   const DimensionsScreen({super.key});
@@ -121,62 +123,118 @@ class _DimensionsScreenState extends State<DimensionsScreen> {
   }
 
   void _editDimension(Dimension dim) {
-    final nameCtl =
-        TextEditingController(text: dim.name);
+    final nameCtl = TextEditingController(text: dim.name);
+    String icon = dim.icon;
+    int color = dim.color;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('编辑维度'),
-        content: TextField(
-            controller: nameCtl,
-            decoration:
-                const InputDecoration(labelText: '名称')),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('取消')),
-          FilledButton(
-            onPressed: () {
-              context
-                  .read<DimensionProvider>()
-                  .updateDimension(
-                      dim.copyWith(name: nameCtl.text));
-              Navigator.pop(ctx);
-            },
-            child: const Text('保存'),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialog) => AlertDialog(
+          title: const Text('编辑维度'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: nameCtl,
+                  decoration:
+                      const InputDecoration(labelText: '名称'),
+                ),
+                const SizedBox(height: 16),
+                Text('选择图标',
+                    style: Theme.of(context).textTheme.labelMedium),
+                const SizedBox(height: 8),
+                IconPicker(
+                  selectedIcon: icon,
+                  onSelected: (v) => setDialog(() => icon = v),
+                ),
+                const SizedBox(height: 16),
+                Text('选择颜色',
+                    style: Theme.of(context).textTheme.labelMedium),
+                const SizedBox(height: 8),
+                ColorPicker(
+                  selectedColor: color,
+                  onSelected: (v) => setDialog(() => color = v),
+                ),
+              ],
+            ),
           ),
-        ],
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('取消')),
+            FilledButton(
+              onPressed: () {
+                context.read<DimensionProvider>().updateDimension(
+                    dim.copyWith(
+                        name: nameCtl.text, icon: icon, color: color));
+                Navigator.pop(ctx);
+              },
+              child: const Text('保存'),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   void _addDimension() {
     final nameCtl = TextEditingController();
+    String icon = 'star';
+    int color = 0xFF1976D2;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('添加维度'),
-        content: TextField(
-            controller: nameCtl,
-            decoration:
-                const InputDecoration(labelText: '维度名称')),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('取消')),
-          FilledButton(
-            onPressed: () {
-              if (nameCtl.text.isNotEmpty) {
-                context
-                    .read<DimensionProvider>()
-                    .addDimension(Dimension(
-                        name: nameCtl.text));
-              }
-              Navigator.pop(ctx);
-            },
-            child: const Text('添加'),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialog) => AlertDialog(
+          title: const Text('添加维度'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: nameCtl,
+                  decoration:
+                      const InputDecoration(labelText: '维度名称'),
+                ),
+                const SizedBox(height: 16),
+                Text('选择图标',
+                    style: Theme.of(context).textTheme.labelMedium),
+                const SizedBox(height: 8),
+                IconPicker(
+                  selectedIcon: icon,
+                  onSelected: (v) => setDialog(() => icon = v),
+                ),
+                const SizedBox(height: 16),
+                Text('选择颜色',
+                    style: Theme.of(context).textTheme.labelMedium),
+                const SizedBox(height: 8),
+                ColorPicker(
+                  selectedColor: color,
+                  onSelected: (v) => setDialog(() => color = v),
+                ),
+              ],
+            ),
           ),
-        ],
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('取消')),
+            FilledButton(
+              onPressed: () {
+                if (nameCtl.text.isNotEmpty) {
+                  context.read<DimensionProvider>().addDimension(Dimension(
+                      name: nameCtl.text,
+                      icon: icon,
+                      color: color));
+                }
+                Navigator.pop(ctx);
+              },
+              child: const Text('添加'),
+            ),
+          ],
+        ),
       ),
     );
   }

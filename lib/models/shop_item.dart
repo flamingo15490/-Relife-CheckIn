@@ -31,4 +31,21 @@ class ShopItem {
         requiredLevel: map['required_level'] as int? ?? 1,
         isActive: (map['is_active'] as int? ?? 1) == 1,
       );
+
+  ShopItem copyWith({
+    int? id,
+    String? name,
+    String? description,
+    int? pointCost,
+    int? requiredLevel,
+    bool? isActive,
+  }) =>
+      ShopItem(
+        id: id ?? this.id,
+        name: name ?? this.name,
+        description: description ?? this.description,
+        pointCost: pointCost ?? this.pointCost,
+        requiredLevel: requiredLevel ?? this.requiredLevel,
+        isActive: isActive ?? this.isActive,
+      );
 }

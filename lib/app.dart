@@ -7,10 +7,13 @@ import 'providers/task_provider.dart';
 import 'providers/checkin_provider.dart';
 import 'providers/user_provider.dart';
 import 'providers/shop_provider.dart';
+import 'providers/achievement_provider.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/checkin/checkin_screen.dart';
 import 'screens/dimensions/dimensions_screen.dart';
 import 'screens/shop/shop_screen.dart';
+import 'screens/stats/stats_screen.dart';
+import 'widgets/onboarding_screen.dart';
 
 class VisualizedLifeApp extends StatelessWidget {
   const VisualizedLifeApp({super.key});
@@ -24,14 +27,60 @@ class VisualizedLifeApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => CheckinProvider()),
         ChangeNotifierProvider(create: (_) => UserProvider()),
         ChangeNotifierProvider(create: (_) => ShopProvider()),
+        ChangeNotifierProvider(create: (_) => AchievementProvider()),
       ],
       child: MaterialApp(
-        title: 'VisualizedLife',
+        title: '人生打卡系统',
         theme: AppTheme.lightTheme,
-        home: const MainShell(),
+        home: const AppEntry(),
         debugShowCheckedModeBanner: false,
       ),
     );
+  }
+}
+
+class AppEntry extends StatefulWidget {
+  const AppEntry({super.key});
+  @override
+  State<AppEntry> createState() => _AppEntryState();
+}
+
+class _AppEntryState extends State<AppEntry> {
+  bool? _showOnboarding;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkFirstLaunch();
+  }
+
+  Future<void> _checkFirstLaunch() async {
+    try {
+      final dbHelper = DatabaseHelper.instance;
+      await dbHelper.database;
+      final value = await dbHelper.getSetting('onboarding_completed');
+      setState(() => _showOnboarding = value != '1');
+    } catch (_) {
+      setState(() => _showOnboarding = false);
+    }
+  }
+
+  void _completeOnboarding() async {
+    await DatabaseHelper.instance.setSetting('onboarding_completed', '1');
+    setState(() => _showOnboarding = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_showOnboarding == null) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_showOnboarding == true) {
+      return OnboardingScreen(onComplete: _completeOnboarding);
+    }
+    return const MainShell();
   }
 }
 
@@ -49,6 +98,7 @@ class _MainShellState extends State<MainShell> {
     CheckinScreen(),
     DimensionsScreen(),
     ShopScreen(),
+    StatsScreen(),
   ];
 
   @override
@@ -68,6 +118,7 @@ class _MainShellState extends State<MainShell> {
         context.read<CheckinProvider>().loadCheckins(),
         context.read<UserProvider>().loadUserStats(),
         context.read<ShopProvider>().loadShopItems(),
+        context.read<AchievementProvider>().loadAchievements(),
       ]);
     } catch (e) {
       debugPrint('Failed to initialize app data: $e');
@@ -92,6 +143,7 @@ class _MainShellState extends State<MainShell> {
           BottomNavigationBarItem(icon: Icon(Icons.check_circle_outline), label: '打卡'),
           BottomNavigationBarItem(icon: Icon(Icons.grid_view), label: '维度'),
           BottomNavigationBarItem(icon: Icon(Icons.shopping_bag), label: '商城'),
+          BottomNavigationBarItem(icon: Icon(Icons.bar_chart), label: '统计'),
         ],
       ),
     );

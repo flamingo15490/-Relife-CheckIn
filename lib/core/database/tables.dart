@@ -26,10 +26,12 @@ class CreateTableSql {
     CREATE TABLE checkins (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       task_id INTEGER NOT NULL,
+      dimension_id INTEGER NOT NULL DEFAULT 0,
       checkin_date TEXT NOT NULL,
       xp_earned INTEGER NOT NULL,
       points_earned INTEGER NOT NULL,
       streak_bonus_xp INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT,
       FOREIGN KEY (task_id) REFERENCES tasks(id)
     )
   ''';
@@ -52,6 +54,38 @@ class CreateTableSql {
       point_cost INTEGER NOT NULL,
       required_level INTEGER NOT NULL DEFAULT 1,
       is_active INTEGER NOT NULL DEFAULT 1
+    )
+  ''';
+
+  static const settings = '''
+    CREATE TABLE settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    )
+  ''';
+
+  static const achievements = '''
+    CREATE TABLE achievements (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      key TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      description TEXT NOT NULL,
+      icon TEXT NOT NULL DEFAULT 'emoji_events',
+      condition_xp INTEGER NOT NULL DEFAULT 0,
+      condition_streak INTEGER NOT NULL DEFAULT 0,
+      condition_all_dims INTEGER NOT NULL DEFAULT 0,
+      condition_level INTEGER NOT NULL DEFAULT 0,
+      condition_first_redemption INTEGER NOT NULL DEFAULT 0,
+      condition_checkins INTEGER NOT NULL DEFAULT 0
+    )
+  ''';
+
+  static const userAchievements = '''
+    CREATE TABLE user_achievements (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      achievement_id INTEGER NOT NULL,
+      earned_at TEXT NOT NULL,
+      FOREIGN KEY (achievement_id) REFERENCES achievements(id)
     )
   ''';
 
